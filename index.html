@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>สรุปภาพรวมใบแจ้งซ่อมงานไฟฟ้า</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #F8F9FA;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <div class="container mx-auto p-4 md:p-8">
+
+        <header class="text-center mb-10">
+            <h1 class="text-4xl md:text-5xl font-bold text-[#2A9D8F]">สรุปภาพรวมใบแจ้งซ่อมงานไฟฟ้า</h1>
+            <p class="text-lg text-gray-600 mt-2" id="reportDate">กำลังโหลดข้อมูลล่าสุด...</p>
+        </header>
+        
+        <div id="loadingIndicator" class="text-center text-xl text-[#00A6A6] py-10">
+            กำลังดึงข้อมูลจาก Google Sheets... โปรดรอสักครู่
+        </div>
+
+        <div id="content" class="hidden">
+            <section id="kpis" class="mb-12">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <h2 class="text-xl font-semibold text-gray-500 mb-2">ใบแจ้งซ่อมทั้งหมด</h2>
+                        <p class="text-5xl font-bold text-[#00A6A6]" id="kpi-total">0</p>
+                        <p class="text-gray-500">รายการ</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <h2 class="text-xl font-semibold text-gray-500 mb-2">ดำเนินการเสร็จสิ้น</h2>
+                        <p class="text-5xl font-bold text-[#75B9BE]" id="kpi-finish">0</p>
+                        <p class="text-gray-500">รายการ</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <h2 class="text-xl font-semibold text-gray-500 mb-2">ยังคงค้าง</h2>
+                        <p class="text-5xl font-bold text-[#F4A261]" id="kpi-remain">0</p>
+                        <p class="text-gray-500">รายการ</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-lg shadow-md text-center">
+                        <h2 class="text-xl font-semibold text-gray-500 mb-2">อัตราความสำเร็จ</h2>
+                        <p class="text-5xl font-bold text-[#E76F51]" id="kpi-success">0%</p>
+                        <p class="text-gray-500">ของงานทั้งหมด</p>
+                    </div>
+                </div>
+            </section>
+
+            <section id="distribution" class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold text-center mb-4 text-[#2A9D8F]">ปริมาณงานทั้งหมดตามโซน</h2>
+                    <p class="text-center text-gray-600 mb-6">แสดงจำนวนใบแจ้งซ่อมทั้งหมดในแต่ละพื้นที่ เพื่อให้เห็นว่าโซนใดมีปริมาณงานซ่อมสะสมมากที่สุด</p>
+                    <div class="chart-container">
+                        <canvas id="workloadByZoneChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h2 class="text-2xl font-bold text-center mb-4 text-[#2A9D8F]">สถานะงานในแต่ละโซน</h2>
+                    <p class="text-center text-gray-600 mb-6">เปรียบเทียบสัดส่วนงานที่ดำเนินการเสร็จสิ้นแล้ว (สีฟ้า) และงานที่ยังคงค้าง (สีส้ม) ในแต่ละโซน</p>
+                    <div class="chart-container">
+                        <canvas id="statusByZoneChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <section id="reasons" class="bg-white p-6 rounded-lg shadow-md">
+                <h2 class="text-2xl font-bold text-center mb-4 text-[#2A9D8F]">การวิเคราะห์สาเหตุของการแจ้งซ่อม</h2>
+                <p class="text-center text-gray-600 mb-6 max-w-3xl mx-auto">แผนภูมินี้แสดงสัดส่วนของสาเหตุหลักที่นำไปสู่การแจ้งซ่อม</p>
+                <div class="chart-container mx-auto" style="max-width: 450px; height: 350px; max-height:400px;">
+                    <canvas id="reasonAnalysisChart"></canvas>
+                </div>
+            </section>
+        </div>
+        <div id="errorIndicator" class="text-center text-xl text-red-600 hidden py-10">
+            <!-- ข้อความนี้จะถูกแทนที่ด้วยข้อความใน JavaScript -->
+            เกิดข้อผิดพลาดในการดึงข้อมูล. โปรดตรวจสอบการตั้งค่า API.
+        </div>
+    </div>
+
+    <script>
+        // ************************************************************************************************************************
+        // *** สำคัญที่สุด: คุณต้องนำ URL ที่ได้จากการ Deploy Web App (Apps Script) มาวางแทนที่ข้อความในบรรทัดนี้เท่านั้น ***
+        const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyAQH4g9FzBeGyA-6tgKHAETl_OljpeJONNezgw7AdB9ZwEyfGZPA6z3cNhe5rk68Z_OQ/exec'; 
+        // ************************************************************************************************************************
+
+
+        const sharedTooltipOptions = {
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        title: (tooltipItems) => {
+                            const item = tooltipItems[0];
+                            let label = item.chart.data.labels[item.dataIndex];
+                            if (Array.isArray(label)) {
+                                return label.join(' ');
+                            }
+                            return label;
+                        }
+                    }
+                }
+            }
+        };
+
+        const renderInfographic = (data) => {
+            document.getElementById('loadingIndicator').classList.add('hidden');
+            document.getElementById('content').classList.remove('hidden');
+            
+            // 1. Update KPIs
+            const total = data.totalRequests;
+            const finish = data.totalFinished;
+            const remain = total - finish;
+            const successRate = total > 0 ? ((finish / total) * 100).toFixed(1) : '0.0';
+
+            document.getElementById('kpi-total').textContent = total;
+            document.getElementById('kpi-finish').textContent = finish;
+            document.getElementById('kpi-remain').textContent = remain;
+            document.getElementById('kpi-success').textContent = `${successRate}%`;
+            document.getElementById('reportDate').textContent = `ข้อมูล ณ วันที่ ${new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+
+            // 2. Prepare Chart Data (Sorted by total workload)
+            const zoneTotals = Object.keys(data.zoneData).map(zone => ({
+                zone: zone,
+                total: data.zoneData[zone].total,
+                finish: data.zoneData[zone].finish,
+                remain: data.zoneData[zone].remain
+            })).sort((a, b) => b.total - a.total); // Sort descending
+
+            const zoneLabels = zoneTotals.map(z => z.zone);
+            const zoneTotalData = zoneTotals.map(z => z.total);
+            const zoneFinishData = zoneTotals.map(z => z.finish);
+            const zoneRemainData = zoneTotals.map(z => z.remain);
+
+            // 3. Render Workload by Zone Chart
+            const workloadCtx = document.getElementById('workloadByZoneChart').getContext('2d');
+            new Chart(workloadCtx, {
+                type: 'bar',
+                data: {
+                    labels: zoneLabels,
+                    datasets: [{
+                        label: 'จำนวนใบแจ้งซ่อม',
+                        data: zoneTotalData,
+                        backgroundColor: '#00A6A6',
+                        borderColor: '#008C8C',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...sharedTooltipOptions,
+                    plugins: {
+                        ...sharedTooltipOptions.plugins,
+                        legend: { display: false }
+                    },
+                    scales: { x: { beginAtZero: true } }
+                }
+            });
+
+            // 4. Render Status by Zone Chart
+            const statusCtx = document.getElementById('statusByZoneChart').getContext('2d');
+            new Chart(statusCtx, {
+                type: 'bar',
+                data: {
+                    labels: zoneLabels,
+                    datasets: [
+                        { label: 'ดำเนินการเสร็จสิ้น', data: zoneFinishData, backgroundColor: '#75B9BE' },
+                        { label: 'ยังคงค้าง', data: zoneRemainData, backgroundColor: '#F4A261' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...sharedTooltipOptions,
+                    scales: { x: { stacked: true }, y: { stacked: true } }
+                }
+            });
+
+            // 5. Render Reason Analysis Chart (Doughnut)
+            // Sort reasons by count
+            const reasonEntries = Object.entries(data.reasonData)
+                .sort(([, a], [, b]) => b - a);
+
+            const reasonLabels = reasonEntries.map(([label]) => label);
+            const reasonCounts = reasonEntries.map(([, count]) => count);
+            
+            const reasonColors = [
+                '#2A9D8F',
+                '#E76F51',
+                '#F4A261',
+                '#75B9BE',
+                '#E9C46A',
+                '#A8DADC',
+                '#457B9D'
+            ]; // เพิ่มสีสำรอง
+
+            const reasonCtx = document.getElementById('reasonAnalysisChart').getContext('2d');
+            new Chart(reasonCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: reasonLabels,
+                    datasets: [{
+                        label: 'จำนวนรายการ',
+                        data: reasonCounts,
+                        backgroundColor: reasonColors,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    ...sharedTooltipOptions
+                }
+            });
+        };
+
+        const fetchSheetData = async () => {
+            try {
+                // ตรวจสอบว่าผู้ใช้ใส่ URL หรือยัง
+                if (GOOGLE_SHEET_API_URL.includes('***[โปรดแทนที่')) {
+                    throw new Error("ยังไม่ได้กำหนด URL ของ Google Apps Script");
+                }
+                
+                const response = await fetch(GOOGLE_SHEET_API_URL);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    renderInfographic(data.data);
+                } else {
+                    document.getElementById('loadingIndicator').classList.add('hidden');
+                    document.getElementById('errorIndicator').textContent = `เกิดข้อผิดพลาด: ${data.message || 'การดึงข้อมูลไม่สำเร็จ'}`;
+                    document.getElementById('errorIndicator').classList.remove('hidden');
+                }
+            } catch (error) {
+                document.getElementById('loadingIndicator').classList.add('hidden');
+                let errorMessage = `เกิดข้อผิดพลาดในการเชื่อมต่อ: ${error.message}`;
+                
+                if (error.message.includes('Failed to fetch') || error.message.includes('ยังไม่ได้กำหนด URL')) {
+                    // ข้อความแจ้งเตือนเมื่อ URL ยังเป็น placeholder หรือการเชื่อมต่อล้มเหลวทั่วไป
+                    errorMessage = "❗ โปรดแก้ไข URL ในโค้ด: นำ URL ของ Google Apps Script มาวางแทนที่ข้อความในบรรทัดที่ 98";
+                } else if (error.message.includes('HTTP error!')) {
+                    // ข้อความแจ้งเตือนเมื่อ URL ถูกต้องแต่การตั้งค่าการเผยแพร่ (Deployment) ผิดพลาด
+                    errorMessage = "❗ URL ถูกต้องแล้ว แต่เกิดข้อผิดพลาดในการตั้งค่า Apps Script (อาจเป็นปัญหาเรื่องสิทธิ์การเข้าถึง)";
+                }
+
+                document.getElementById('errorIndicator').textContent = errorMessage;
+                document.getElementById('errorIndicator').classList.remove('hidden');
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', fetchSheetData);
+    </script>
+</body>
+</html>
